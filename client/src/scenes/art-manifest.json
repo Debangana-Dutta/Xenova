@@ -1,0 +1,270 @@
+{
+ "alpine": {
+  "day": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ },
+ "cabin": {
+  "day": [
+   "clouds",
+   "land",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "land",
+   "rays",
+   "sky",
+   "thumb"
+  ]
+ },
+ "garden": {
+  "day": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ },
+ "grove": {
+  "day": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ },
+ "japanese": {
+  "day": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ },
+ "lake": {
+  "day": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ },
+ "meadow": {
+  "day": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ },
+ "ocean": {
+  "day": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ },
+ "pines": {
+  "day": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ },
+ "rainwin": {
+  "day": [
+   "clouds",
+   "land",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "land",
+   "rays",
+   "sky",
+   "thumb"
+  ]
+ },
+ "starry": {
+  "day": [
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ },
+ "study": {
+  "day": [
+   "clouds",
+   "land",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "land",
+   "rays",
+   "sky",
+   "thumb"
+  ]
+ },
+ "trail": {
+  "day": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ },
+ "valley": {
+  "day": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "rays",
+   "sky",
+   "thumb"
+  ],
+  "motion": 1,
+  "night": [
+   "clouds",
+   "front",
+   "land",
+   "mist",
+   "sky",
+   "thumb"
+  ]
+ }
+}
