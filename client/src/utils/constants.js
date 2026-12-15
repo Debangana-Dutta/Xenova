@@ -38,16 +38,16 @@ export const ACTIVITY_STATUSES = [
   { value: 'completed', label: 'Completed' },
 ];
 
-// Chart + badge colours, keyed by category. Drawn from the sage/amber palette
-// in tailwind.config.js so charts stay on-brand instead of using Recharts
-// defaults.
+// Chart + badge colours, keyed by category. A harmonised set (similar
+// saturation and lightness) that stays on the emerald/teal brand while keeping
+// eight categories distinguishable in the donut chart.
 export const CATEGORY_COLORS = {
-  Food: '#548a62',
-  Transport: '#dc8d20',
-  Books: '#74a780',
-  Entertainment: '#e6a638',
-  Shopping: '#9dc4a5',
-  Health: '#c06f18',
-  Education: '#3f6f4c',
-  Other: '#a1a1aa',
+  Food: '#10B981',
+  Transport: '#38BDF8',
+  Books: '#A3E635',
+  Entertainment: '#F59E0B',
+  Shopping: '#F472B6',
+  Health: '#FB7185',
+  Education: '#818CF8',
+  Other: '#94A3A5',
 };

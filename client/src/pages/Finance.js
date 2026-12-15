@@ -1,47 +1,66 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Search,
   Pencil,
   Trash2,
-  ArrowUpCircle,
-  ArrowDownCircle,
+  ArrowDownLeft,
+  ArrowUpRight,
   Loader2,
+  Plus,
+  Receipt,
+  SearchX,
+  Settings2,
 } from 'lucide-react';
 import { financeApi } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { TRANSACTION_CATEGORIES, CATEGORY_COLORS } from '../utils/constants';
+import { formatCurrency, formatDate, validateAmount } from '../utils/currency';
 import ConfirmDialog from '../components/ConfirmDialog';
+import Modal from '../components/Modal';
+import Select from '../components/Select';
+import { Card, CardHeader, EmptyState, FieldError, IconTile, PageHeader, Skeleton } from '../components/ui';
 
-const CATEGORIES = ['Food', 'Transport', 'Books', 'Entertainment', 'Shopping', 'Health', 'Education', 'Other'];
+const PAGE_SIZE = 25;
 
-const emptyForm = {
+const todayString = () => new Date().toISOString().slice(0, 10);
+
+const emptyForm = () => ({
   title: '',
   amount: '',
   type: 'expense',
   category: 'Food',
-  date: new Date().toISOString().slice(0, 10),
+  date: todayString(),
   description: '',
-};
+});
 
-const formatCurrency = (amount) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount || 0);
+const CATEGORY_OPTIONS = TRANSACTION_CATEGORIES.map((c) => ({ value: c, label: c }));
+const CATEGORY_FILTER_OPTIONS = [{ value: '', label: 'All categories' }, ...CATEGORY_OPTIONS];
+const TYPE_FILTER_OPTIONS = [
+  { value: '', label: 'All types' },
+  { value: 'income', label: 'Income' },
+  { value: 'expense', label: 'Expense' },
+];
 
-const CATEGORY_STYLES = {
-  Food: 'bg-sage-600/10 text-sage-700 dark:text-sage-400',
-  Transport: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  Books: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  Entertainment: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
-  Shopping: 'bg-pink-500/10 text-pink-600 dark:text-pink-400',
-  Health: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  Education: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  Other: 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400',
-};
+const CategoryBadge = ({ category }) => (
+  <span className="inline-flex items-center gap-1.5 rounded-full border border-line/10 bg-line/5 px-2.5 py-1 text-xs font-medium text-ink/90">
+    <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLORS[category] || CATEGORY_COLORS.Other }} />
+    {category}
+  </span>
+);
 
 const Finance = () => {
   const toast = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [summary, setSummary] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [errors, setErrors] = useState({});
   const [editingId, setEditingId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -50,14 +69,12 @@ const Finance = () => {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [summaryRes, txRes] = await Promise.all([
-        financeApi.getSummary(),
-        financeApi.getTransactions(),
-      ]);
+      const [summaryRes, txRes] = await Promise.all([financeApi.getSummary(), financeApi.getTransactions()]);
       setSummary(summaryRes.data);
       setTransactions(txRes.data.transactions);
     } catch (error) {
@@ -71,43 +88,20 @@ const Finance = () => {
     loadAll();
   }, [loadAll]);
 
-  const resetForm = () => {
-    setForm(emptyForm);
+  const openAdd = useCallback(() => {
     setEditingId(null);
-  };
+    setForm(emptyForm());
+    setErrors({});
+    setModalOpen(true);
+  }, []);
 
-  const handleChange = (e) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.title || !form.amount) {
-      toast.error('Please enter a title and an amount');
-      return;
+  // The dashboard's "Add transaction" button links here with { openAdd: true }.
+  useEffect(() => {
+    if (location.state?.openAdd) {
+      openAdd();
+      navigate(location.pathname, { replace: true, state: null });
     }
-
-    setSubmitting(true);
-    try {
-      const payload = { ...form, amount: parseFloat(form.amount) };
-      if (editingId) {
-        const { data } = await financeApi.updateTransaction(editingId, payload);
-        setTransactions((prev) => prev.map((t) => (t._id === editingId ? data.transaction : t)));
-        toast.success('Transaction updated');
-      } else {
-        const { data } = await financeApi.createTransaction(payload);
-        setTransactions((prev) => [data.transaction, ...prev]);
-        toast.success('Transaction added');
-      }
-      resetForm();
-      const { data: summaryData } = await financeApi.getSummary();
-      setSummary(summaryData);
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Something went wrong');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  }, [location.state, location.pathname, navigate, openAdd]);
 
   const startEdit = (t) => {
     setEditingId(t._id);
@@ -119,7 +113,52 @@ const Finance = () => {
       date: new Date(t.date).toISOString().slice(0, 10),
       description: t.description || '',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setErrors({});
+    setModalOpen(true);
+  };
+
+  const closeModal = useCallback(() => setModalOpen(false), []);
+
+  const setField = (name, value) => {
+    setForm((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+  const handleChange = (e) => setField(e.target.name, e.target.value);
+
+  const validate = () => {
+    const next = {};
+    if (!form.title.trim()) next.title = 'Enter a title';
+    const amountError = validateAmount(form.amount);
+    if (amountError) next.amount = amountError;
+    if (!form.date) next.date = 'Pick a date';
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (submitting || !validate()) return;
+
+    setSubmitting(true);
+    try {
+      const payload = { ...form, title: form.title.trim(), amount: parseFloat(form.amount) };
+      if (editingId) {
+        const { data } = await financeApi.updateTransaction(editingId, payload);
+        setTransactions((prev) => prev.map((t) => (t._id === editingId ? data.transaction : t)));
+        toast.success('Transaction updated');
+      } else {
+        const { data } = await financeApi.createTransaction(payload);
+        setTransactions((prev) => [data.transaction, ...prev]);
+        toast.success('Transaction added');
+      }
+      setModalOpen(false);
+      const { data: summaryData } = await financeApi.getSummary();
+      setSummary(summaryData);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Something went wrong');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const confirmDelete = async () => {
@@ -140,293 +179,469 @@ const Finance = () => {
   };
 
   const filteredTransactions = useMemo(() => {
+    const needle = search.trim().toLowerCase();
     return transactions.filter((t) => {
       if (typeFilter && t.type !== typeFilter) return false;
       if (categoryFilter && t.category !== categoryFilter) return false;
-      if (search && !t.title.toLowerCase().includes(search.toLowerCase())) return false;
+      if (needle && !t.title.toLowerCase().includes(needle)) return false;
       return true;
     });
   }, [transactions, typeFilter, categoryFilter, search]);
 
-  const budgetPercent = summary?.budgetUsagePercent || 0;
-  const budgetColor = budgetPercent >= 90 ? 'bg-red-500' : budgetPercent >= 70 ? 'bg-amber-500' : 'bg-sage-600';
+  const monthlyBudget = summary?.monthlyBudget || 0;
+  const monthExpenses = summary?.monthExpenses || 0;
+  const monthIncome = summary?.monthIncome || 0;
+  const hasBudget = monthlyBudget > 0;
+  const usedPercent = hasBudget ? (monthExpenses / monthlyBudget) * 100 : 0;
+  const remaining = summary?.remainingBudget || 0;
+  const barColor = usedPercent >= 90 ? 'bg-bad' : usedPercent >= 70 ? 'bg-warn' : 'bg-brand';
+
+  const categories = useMemo(() => {
+    const list = [...(summary?.spendingByCategory || [])].sort((a, b) => b.total - a.total);
+    const max = list.length ? list[0].total : 0;
+    return { list, max };
+  }, [summary]);
+
+  // Reset pagination whenever the filters change.
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [search, typeFilter, categoryFilter]);
+
+  const visibleTransactions = filteredTransactions.slice(0, visibleCount);
+  const filtersActive = Boolean(search || typeFilter || categoryFilter);
+  const clearFilters = () => {
+    setSearch('');
+    setTypeFilter('');
+    setCategoryFilter('');
+  };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Finance & Budget
-        </h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Track every rupee coming in and going out
-        </p>
+      <PageHeader
+        title="Finance"
+        description="Track every rupee coming in and going out."
+        actions={
+          <button onClick={openAdd} className="btn-primary">
+            <Plus size={16} /> Add transaction
+          </button>
+        }
+      />
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Budget overview */}
+        <Card className="p-6 lg:col-span-2">
+          <CardHeader
+            title="Budget overview"
+            subtitle="This month"
+            action={
+              <Link to="/settings" className="icon-btn -mr-2 -mt-1" aria-label="Edit monthly budget" title="Edit monthly budget">
+                <Settings2 size={17} />
+              </Link>
+            }
+          />
+          <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+            {[
+              ['Budget', hasBudget ? formatCurrency(monthlyBudget) : 'Not set', 'text-ink'],
+              ['Spent', formatCurrency(monthExpenses), 'text-ink'],
+              ['Income', formatCurrency(monthIncome), 'text-accent'],
+              [
+                remaining < 0 ? 'Over budget' : 'Remaining',
+                hasBudget ? formatCurrency(Math.abs(remaining)) : 'None',
+                remaining < 0 ? 'text-bad' : 'text-accent',
+              ],
+            ].map(([label, value, color]) => (
+              <div key={label}>
+                <p className="text-xs font-medium text-mute">{label}</p>
+                {loading ? (
+                  <Skeleton className="mt-2 h-7 w-24" />
+                ) : (
+                  <p className={`num mt-1 text-xl font-bold ${color}`}>{value}</p>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6">
+            {hasBudget ? (
+              <>
+                <div className="mb-2 flex justify-between text-xs text-mute">
+                  <span className="num font-semibold text-ink">{Math.round(usedPercent)}% used</span>
+                  <span className="num">
+                    {formatCurrency(monthExpenses)} of {formatCurrency(monthlyBudget)}
+                  </span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-line/10">
+                  <div
+                    className={`h-full rounded-full ${barColor} transition-[width] duration-1000 ease-out`}
+                    style={{ width: `${loading ? 0 : Math.min(100, usedPercent)}%` }}
+                    role="progressbar"
+                    aria-valuenow={Math.round(usedPercent)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Budget used"
+                  />
+                </div>
+              </>
+            ) : (
+              !loading && (
+                <p className="rounded-xl border border-line/10 bg-line/5 px-4 py-3 text-sm text-mute">
+                  Set a monthly budget in{' '}
+                  <Link to="/settings" className="font-semibold text-accent hover:underline">
+                    Settings
+                  </Link>{' '}
+                  to track how much you have left.
+                </p>
+              )
+            )}
+          </div>
+        </Card>
+
+        {/* Category breakdown */}
+        <Card className="p-6">
+          <CardHeader title="Where it went" subtitle="Expenses by category, this month" />
+          {loading ? (
+            <div className="space-y-3">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-8 w-full" />
+              ))}
+            </div>
+          ) : categories.list.length === 0 ? (
+            <EmptyState compact icon={Receipt} title="No spending yet" message="This month's expenses will show here." />
+          ) : (
+            <ul className="space-y-3.5">
+              {categories.list.slice(0, 6).map((c) => (
+                <li key={c.category}>
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-medium text-ink">{c.category}</span>
+                    <span className="num text-mute">{formatCurrency(c.total)}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-line/10">
+                    <div
+                      className="h-full rounded-full transition-[width] duration-1000 ease-out"
+                      style={{
+                        width: `${(c.total / categories.max) * 100}%`,
+                        background: CATEGORY_COLORS[c.category] || CATEGORY_COLORS.Other,
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <form onSubmit={handleSubmit} className="card space-y-3 p-5 lg:col-span-1">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-            {editingId ? 'Edit transaction' : 'Quick add transaction'}
-          </h2>
+      {/* Transactions */}
+      <Card className="p-6">
+        <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="text-[15px] font-semibold text-ink">Transactions</h2>
+            <p className="num mt-0.5 text-xs text-mute">
+              {filtersActive
+                ? `${filteredTransactions.length} of ${transactions.length} shown`
+                : `${transactions.length} total`}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative sm:w-56">
+              <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-mute" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by title"
+                aria-label="Search transactions"
+                className="input py-2 pl-10 text-[13px]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <Select
+                size="sm"
+                ariaLabel="Filter by type"
+                value={typeFilter}
+                onChange={setTypeFilter}
+                options={TYPE_FILTER_OPTIONS}
+                className="sm:w-36"
+              />
+              <Select
+                size="sm"
+                ariaLabel="Filter by category"
+                value={categoryFilter}
+                onChange={setCategoryFilter}
+                options={CATEGORY_FILTER_OPTIONS}
+                className="sm:w-44"
+              />
+            </div>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="space-y-2.5">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-14 w-full" />
+            ))}
+          </div>
+        ) : transactions.length === 0 ? (
+          <EmptyState
+            icon={Receipt}
+            title="No transactions yet"
+            message="Add your first income or expense to start tracking your budget."
+            action={
+              <button onClick={openAdd} className="btn-primary">
+                <Plus size={16} /> Add transaction
+              </button>
+            }
+          />
+        ) : filteredTransactions.length === 0 ? (
+          <EmptyState
+            icon={SearchX}
+            title="No matches"
+            message="No transactions fit those filters."
+            action={
+              <button onClick={clearFilters} className="btn-secondary">
+                Clear filters
+              </button>
+            }
+          />
+        ) : (
+          <>
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line/10 text-left text-xs text-mute">
+                    <th className="pb-3 font-medium">Transaction</th>
+                    <th className="pb-3 font-medium">Category</th>
+                    <th className="pb-3 font-medium">Date</th>
+                    <th className="pb-3 text-right font-medium">Amount</th>
+                    <th className="pb-3 text-right font-medium">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line/[0.07]">
+                  {visibleTransactions.map((t) => (
+                    <tr key={t._id} className="group transition-colors hover:bg-line/[0.04]">
+                      <td className="py-3 pr-3">
+                        <div className="flex items-center gap-3">
+                          <IconTile
+                            icon={t.type === 'income' ? ArrowDownLeft : ArrowUpRight}
+                            tone={t.type === 'income' ? 'brand' : 'mute'}
+                            size={17}
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-ink">{t.title}</p>
+                            {t.description && <p className="max-w-[260px] truncate text-xs text-mute">{t.description}</p>}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 pr-3">
+                        <CategoryBadge category={t.category} />
+                      </td>
+                      <td className="num py-3 pr-3 text-mute">{formatDate(t.date)}</td>
+                      <td
+                        className={`num py-3 pr-3 text-right font-bold ${
+                          t.type === 'income' ? 'text-accent' : 'text-ink'
+                        }`}
+                      >
+                        {t.type === 'income' ? '+' : '-'}
+                        {formatCurrency(t.amount)}
+                      </td>
+                      <td className="py-3">
+                        <div className="flex justify-end gap-0.5">
+                          <button onClick={() => startEdit(t)} className="icon-btn" aria-label={`Edit ${t.title}`}>
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            onClick={() => setDeleteTarget(t)}
+                            className="icon-btn hover:bg-bad/10 hover:text-bad"
+                            aria-label={`Delete ${t.title}`}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile list */}
+            <ul className="space-y-2.5 md:hidden">
+              {visibleTransactions.map((t) => (
+                <li key={t._id} className="rounded-xl border border-line/10 bg-line/5 p-3.5">
+                  <div className="flex items-start gap-3">
+                    <IconTile
+                      icon={t.type === 'income' ? ArrowDownLeft : ArrowUpRight}
+                      tone={t.type === 'income' ? 'brand' : 'mute'}
+                      size={17}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="truncate text-sm font-semibold text-ink">{t.title}</p>
+                        <p className={`num shrink-0 text-sm font-bold ${t.type === 'income' ? 'text-accent' : 'text-ink'}`}>
+                          {t.type === 'income' ? '+' : '-'}
+                          {formatCurrency(t.amount)}
+                        </p>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <CategoryBadge category={t.category} />
+                          <span className="num text-xs text-mute">{formatDate(t.date)}</span>
+                        </div>
+                        <div className="flex">
+                          <button onClick={() => startEdit(t)} className="icon-btn h-8 w-8" aria-label={`Edit ${t.title}`}>
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            onClick={() => setDeleteTarget(t)}
+                            className="icon-btn h-8 w-8 hover:text-bad"
+                            aria-label={`Delete ${t.title}`}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {filteredTransactions.length > visibleCount && (
+              <div className="mt-5 flex justify-center">
+                <button onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="btn-secondary">
+                  Show more ({filteredTransactions.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+
+      {/* Add / edit modal */}
+      <Modal open={modalOpen} onClose={closeModal} title={editingId ? 'Edit transaction' : 'Add transaction'}>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div role="radiogroup" aria-label="Transaction type" className="grid grid-cols-2 gap-1.5 rounded-xl border border-line/10 bg-line/5 p-1">
+            {[
+              ['expense', 'Expense', ArrowUpRight],
+              ['income', 'Income', ArrowDownLeft],
+            ].map(([value, label, Icon]) => {
+              const active = form.type === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setField('type', value)}
+                  className={`flex items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold transition ${
+                    active
+                      ? value === 'income'
+                        ? 'bg-brand/20 text-accent shadow-[inset_0_0_0_1px_rgb(var(--brand)/0.35)]'
+                        : 'bg-warn/15 text-warn shadow-[inset_0_0_0_1px_rgb(var(--warn)/0.35)]'
+                      : 'text-mute hover:text-ink'
+                  }`}
+                >
+                  <Icon size={15} /> {label}
+                </button>
+              );
+            })}
+          </div>
 
           <div>
-            <label className="label">Title</label>
+            <label className="label" htmlFor="tx-title">
+              Title
+            </label>
             <input
+              id="tx-title"
               name="title"
               value={form.title}
               onChange={handleChange}
               className="input"
               placeholder="e.g. Grocery run"
+              aria-invalid={Boolean(errors.title)}
+              maxLength={80}
             />
+            <FieldError message={errors.title} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">Amount</label>
+              <label className="label" htmlFor="tx-amount">
+                Amount
+              </label>
               <input
+                id="tx-amount"
                 name="amount"
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0"
                 value={form.amount}
                 onChange={handleChange}
                 className="input"
                 placeholder="0.00"
+                aria-invalid={Boolean(errors.amount)}
               />
+              <FieldError message={errors.amount} />
             </div>
             <div>
-              <label className="label">Type</label>
-              <select name="type" value={form.type} onChange={handleChange} className="input">
-                <option value="expense">Expense</option>
-                <option value="income">Income</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label">Category</label>
-              <select name="category" value={form.category} onChange={handleChange} className="input">
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="label">Date</label>
-              <input name="date" type="date" value={form.date} onChange={handleChange} className="input" />
+              <label className="label" htmlFor="tx-date">
+                Date
+              </label>
+              <input
+                id="tx-date"
+                name="date"
+                type="date"
+                value={form.date}
+                onChange={handleChange}
+                className="input"
+                aria-invalid={Boolean(errors.date)}
+              />
+              <FieldError message={errors.date} />
             </div>
           </div>
 
           <div>
-            <label className="label">Description (optional)</label>
+            <label className="label" htmlFor="tx-category">
+              Category
+            </label>
+            <Select
+              id="tx-category"
+              value={form.category}
+              onChange={(v) => setField('category', v)}
+              options={CATEGORY_OPTIONS}
+            />
+          </div>
+
+          <div>
+            <label className="label" htmlFor="tx-description">
+              Note <span className="font-normal text-mute/70">(optional)</span>
+            </label>
             <textarea
+              id="tx-description"
               name="description"
               value={form.description}
               onChange={handleChange}
               rows={2}
               className="input resize-none"
-              placeholder="Add a note…"
+              placeholder="Add a note"
             />
           </div>
 
-          <div className="flex gap-2 pt-1">
+          <div className="flex gap-2.5 pt-2">
+            <button type="button" className="btn-secondary" onClick={closeModal}>
+              Cancel
+            </button>
             <button type="submit" className="btn-primary flex-1" disabled={submitting}>
               {submitting && <Loader2 size={16} className="animate-spin" />}
               {editingId ? 'Save changes' : 'Add transaction'}
             </button>
-            {editingId && (
-              <button type="button" className="btn-secondary" onClick={resetForm}>
-                Cancel
-              </button>
-            )}
           </div>
         </form>
-
-        <div className="space-y-6 lg:col-span-2">
-          <div className="card p-5">
-            <h2 className="mb-4 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-              Budget overview
-            </h2>
-
-            <div className="grid grid-cols-3 gap-4 text-center sm:text-left">
-              <div>
-                <p className="text-xs text-zinc-500">Monthly budget</p>
-                <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                  {formatCurrency(summary?.monthlyBudget)}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-xs text-zinc-500">Total spent</p>
-                <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                  {formatCurrency(summary?.monthExpenses)}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-xs text-zinc-500">Remaining</p>
-                <p
-                  className={`text-lg font-semibold ${
-                    (summary?.remainingBudget || 0) < 0
-                      ? 'text-red-500'
-                      : 'text-sage-600 dark:text-sage-400'
-                  }`}
-                >
-                  {formatCurrency(summary?.remainingBudget)}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <div className="mb-1 flex justify-between text-xs text-zinc-500">
-                <span>{budgetPercent}% used</span>
-                <span>
-                  {formatCurrency(summary?.monthExpenses)} / {formatCurrency(summary?.monthlyBudget)}
-                </span>
-              </div>
-
-              <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                <div
-                  className={`h-full rounded-full ${budgetColor} transition-all duration-500`}
-                  style={{ width: `${budgetPercent}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="card p-5">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                Transactions
-              </h2>
-
-              <div className="flex flex-wrap gap-2">
-                <div className="relative">
-                  <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400" />
-                  <input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search…"
-                    className="input w-36 pl-8 text-xs"
-                  />
-                </div>
-
-                <select
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
-                  className="input w-28 text-xs"
-                >
-                  <option value="">All types</option>
-                  <option value="income">Income</option>
-                  <option value="expense">Expense</option>
-                </select>
-
-                <select
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="input w-32 text-xs"
-                >
-                  <option value="">All categories</option>
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {loading ? (
-              <div className="space-y-2">
-                {[...Array(4)].map((_, i) => (
-                  <div key={i} className="h-10 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
-                ))}
-              </div>
-            ) : filteredTransactions.length === 0 ? (
-              <div className="py-10 text-center">
-                <p className="text-sm text-zinc-400">No transactions match your filters yet.</p>
-              </div>
-            ) : (
-              <div className="-mx-5 overflow-x-auto px-5">
-                <table className="w-full min-w-[560px] text-sm">
-                  <thead>
-                    <tr className="border-b border-zinc-100 text-left text-xs text-zinc-500 dark:border-zinc-800">
-                      <th className="pb-2 font-medium">Title</th>
-                      <th className="pb-2 font-medium">Category</th>
-                      <th className="pb-2 font-medium">Date</th>
-                      <th className="pb-2 text-right font-medium">Amount</th>
-                      <th className="pb-2 text-right font-medium">Actions</th>
-                    </tr>
-                  </thead>
-
-                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    {filteredTransactions.map((t) => (
-                      <tr key={t._id}>
-                        <td className="py-2.5">
-                          <div className="flex items-center gap-2">
-                            {t.type === 'income' ? (
-                              <ArrowUpCircle size={16} className="text-sage-600 dark:text-sage-400" />
-                            ) : (
-                              <ArrowDownCircle size={16} className="text-zinc-400" />
-                            )}
-
-                            <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                              {t.title}
-                            </span>
-                          </div>
-                        </td>
-
-                        <td className="py-2.5">
-                          <span className={`badge ${CATEGORY_STYLES[t.category] || CATEGORY_STYLES.Other}`}>
-                            {t.category}
-                          </span>
-                        </td>
-
-                        <td className="py-2.5 text-zinc-500">
-                          {new Date(t.date).toLocaleDateString()}
-                        </td>
-
-                        <td
-                          className={`py-2.5 text-right font-semibold ${
-                            t.type === 'income'
-                              ? 'text-sage-600 dark:text-sage-400'
-                              : 'text-zinc-700 dark:text-zinc-300'
-                          }`}
-                        >
-                          {t.type === 'income' ? '+' : '-'}
-                          {formatCurrency(t.amount)}
-                        </td>
-
-                        <td className="py-2.5">
-                          <div className="flex justify-end gap-1">
-                            <button
-                              onClick={() => startEdit(t)}
-                              className="btn-ghost p-1.5"
-                              aria-label="Edit transaction"
-                            >
-                              <Pencil size={14} />
-                            </button>
-
-                            <button
-                              onClick={() => setDeleteTarget(t)}
-                              className="btn-ghost p-1.5 hover:text-red-500"
-                              aria-label="Delete transaction"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      </Modal>
 
       <ConfirmDialog
         open={!!deleteTarget}
