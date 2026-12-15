@@ -21,7 +21,9 @@ const getTransactions = async (req, res, next) => {
       if (endDate) query.date.$lte = new Date(endDate);
     }
     if (search) {
-      query.title = { $regex: search, $options: 'i' };
+      // Escape regex characters so a search can't inject a pattern (or a slow one).
+      const safe = String(search).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.title = { $regex: safe, $options: 'i' };
     }
 
     const transactions = await Transaction.find(query).sort({ date: -1, createdAt: -1 });

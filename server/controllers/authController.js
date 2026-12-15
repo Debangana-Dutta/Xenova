@@ -97,6 +97,23 @@ const getMe = async (req, res, next) => {
   }
 };
 
+// @desc    Who is signed in? Answers 200 with { user: null } when nobody is,
+//          so a signed-out visit does not log a failed request in the browser.
+// @route   GET /api/auth/session
+// @access  Public (reads the httpOnly cookie if present)
+const getSession = async (req, res, next) => {
+  try {
+    const token = req.cookies?.token;
+    if (!token) return res.status(200).json({ user: null });
+    let decoded;
+    try { decoded = jwt.verify(token, process.env.JWT_SECRET); } catch { return res.status(200).json({ user: null }); }
+    const user = await User.findById(decoded.id).select('-password');
+    res.status(200).json({ user: user ? toPublicUser(user) : null });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Update current user's profile (name, monthly budget)
 // @route   PUT /api/auth/me
 // @access  Private
@@ -218,6 +235,7 @@ module.exports = {
   registerUser,
   loginUser,
   getMe,
+  getSession,
   updateMe,
   changePassword,
   logoutUser,

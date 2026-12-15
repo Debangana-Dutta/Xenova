@@ -8,6 +8,9 @@ const FocusSessionSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    subject: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', default: null },
+    manual: { type: Boolean, default: false },
+    clientId: { type: String, maxlength: 60 },
     duration: {
       type: Number, // minutes
       required: true,
@@ -35,5 +38,7 @@ const FocusSessionSchema = new mongoose.Schema(
 );
 
 FocusSessionSchema.index({ user: 1, createdAt: -1 });
+
+FocusSessionSchema.index({ user: 1, clientId: 1 }, { unique: true, partialFilterExpression: { clientId: { $type: 'string' } } });
 
 module.exports = mongoose.model('FocusSession', FocusSessionSchema);

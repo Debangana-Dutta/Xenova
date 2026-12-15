@@ -4,6 +4,7 @@ const {
   registerUser,
   loginUser,
   getMe,
+  getSession,
   updateMe,
   changePassword,
   logoutUser,
@@ -14,6 +15,7 @@ router.post('/register', registerUser);
 router.post('/login', loginUser);
 router.post('/logout', protect, logoutUser);
 router.get('/me', protect, getMe);
+router.get('/session', getSession);
 router.put('/me', protect, updateMe);
 
 // New: password change lives under /me because it acts on the authenticated

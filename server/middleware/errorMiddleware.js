@@ -31,7 +31,13 @@ const errorHandler = (err, req, res, next) => {
     message = `An account with this ${field || 'value'} already exists`;
   }
 
-  // Multer file size / type errors are passed through with their own message
+  // Upload problems are the client's to fix: wrong type (400) or too large (413)
+  if (err.name === 'MulterError') {
+    statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    if (err.code === 'LIMIT_FILE_SIZE') message = 'Certificates must be 5 MB or smaller';
+  }
+  if (Number.isInteger(err.status) && err.status >= 400 && err.status < 500) statusCode = err.status;
+
   res.status(statusCode).json({
     message,
     stack: process.env.NODE_ENV === 'production' ? undefined : err.stack,

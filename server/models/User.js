@@ -3,6 +3,8 @@ const bcrypt = require('bcryptjs');
 
 const UserSchema = new mongoose.Schema(
   {
+    growth: { type: mongoose.Schema.Types.Mixed, default: {} },
+    studyPreferences: { type: mongoose.Schema.Types.Mixed, default: {} },
     name: {
       type: String,
       required: [true, 'Name is required'],

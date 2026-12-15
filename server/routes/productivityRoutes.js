@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const router = express.Router();
 
 const {
+  getHeatmap,
   getFocusSessions,
   createFocusSession,
   getActivities,
@@ -13,6 +14,11 @@ const {
   deleteActivity,
   getProductivitySummary,
 } = require('../controllers/productivityController');
+const subjects = require('../controllers/subjectController');
+const blocks = require('../controllers/blockController');
+const prefs = require('../controllers/preferenceController');
+const growth = require('../controllers/growthController');
+const timerEvent = require('../controllers/timerController');
 const { protect } = require('../middleware/authMiddleware');
 
 // --- Multer configuration for certificate/document uploads ---------------
@@ -40,7 +46,9 @@ const fileFilter = (req, file, cb) => {
   if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Only PDF, PNG, JPG and WEBP files are allowed'), false);
+    const err = new Error('Only PDF, PNG, JPG and WEBP files are allowed');
+    err.status = 400; // a client mistake, not a server fault
+    cb(err, false);
   }
 };
 
@@ -52,6 +60,15 @@ const upload = multer({
 
 router.use(protect);
 
+router.route('/subjects').get(subjects.list).post(subjects.create);
+router.route('/subjects/:id').put(subjects.update).delete(subjects.remove);
+router.route('/blocks').get(blocks.list).post(blocks.create);
+router.route('/blocks/:id').put(blocks.update).delete(blocks.remove);
+router.route('/preferences').get(prefs.get).put(prefs.save);
+router.route('/growth').get(growth.get).put(growth.character);
+router.post('/growth/discover', growth.discover);
+router.post('/timer', timerEvent);
+router.get('/heatmap', getHeatmap);
 router.get('/summary', getProductivitySummary);
 
 router.route('/focus-sessions').get(getFocusSessions).post(createFocusSession);
