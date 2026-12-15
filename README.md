@@ -1,108 +1,294 @@
-# Xenova
+# 🌿 Xenova
+### Student Finance & Productivity Management Platform
 
-Xenova is a full-stack MERN application that helps students manage their **finances** and **productivity** in one place: track income and expenses against a monthly budget, run Pomodoro-style focus sessions, and log extracurricular activities with certificates — all wrapped in a calm, Linear/Notion-inspired interface.
+<p align="center">
+  A unified space to manage student finances, organise academic goals, build productive habits, and track personal growth.
+</p>
 
-## Tech stack
+<p align="center">
+  <a href="https://xenova-app.vercel.app/">Live Application</a> •
+  <a href="https://github.com/Debangana-Dutta/Xenova">GitHub Repository</a>
+</p>
 
-**Frontend:** React 18 (Create React App), React Router 6, Axios, Tailwind CSS, Recharts, Lucide React. Fonts are self-hosted with @fontsource: Shippori Mincho (headings), Plus Jakarta Sans (text), JetBrains Mono (timer).
-**Backend:** Node.js, Express, MongoDB, Mongoose, JWT (httpOnly cookies), bcryptjs, Multer
-**Tooling:** Concurrently, Nodemon. The art and audio generators in `tools/` use Python 3 (numpy, OpenCV, cairocffi, scipy) and are only needed to regenerate assets.
+---
 
-## Project structure
+## 📌 Overview
+
+**Xenova** is a full-stack student finance and productivity management platform built using the MERN stack.
+
+Students often use multiple applications to manage their expenses, academic schedules, study sessions, extracurricular activities, and personal goals. Xenova brings these essential activities together in one integrated platform.
+
+It combines financial tracking, academic planning, productivity analytics, focus sessions, and interactive growth environments to encourage consistent and organised student life.
+
+The platform is designed around a clean, student-friendly interface that makes everyday planning and progress tracking more intuitive.
+
+## ✨ Features
+
+### 💰 1. Finance Management
+- Set and manage monthly budgets.
+- Record income and expenses.
+- Categorise financial transactions.
+- Edit and delete transactions.
+- Monitor spending and remaining budget.
+- View financial summaries and category-wise expense breakdowns.
+- Track budget utilisation through visual indicators.
+
+### 📚 2. Academic Planning
+- Create and manage academic subjects.
+- Set subject-wise target study hours.
+- Organise topics and monitor their completion status.
+- Maintain an academic study schedule.
+- Track planned study blocks through the calendar.
+
+### ⏱️ 3. Focus Timer
+- Customisable focus, short-break, and long-break durations.
+- Start, pause, resume, and reset focus sessions.
+- Associate study sessions with subjects.
+- Track completed focus sessions.
+- Select different study environments.
+- Record study activity for productivity tracking.
+
+### 📊 4. Productivity Analytics
+- Monitor daily and overall productivity.
+- View study activity through a GitHub-style contribution heatmap.
+- Track study streaks.
+- Review focus-session history.
+- Analyse productivity trends and study consistency.
+
+### 🏆 5. Activities & Achievements
+- Record extracurricular and co-curricular activities.
+- Maintain activity descriptions and relevant details.
+- Upload supporting certificates and documents.
+- Update and manage existing activity records.
+- Keep achievements organised in one place.
+
+### 🌱 6. Interactive Growth Worlds
+- Explore interactive study-growth environments.
+- Choose and personalise study companions.
+- Track progress through character and world interactions.
+- Explore Bloom Garden and Mountain Journey experiences.
+- Connect consistent study activity with a visual sense of progress.
+
+### 👤 7. Authentication & Profile Management
+- User registration and login.
+- Secure session management.
+- Protected application routes.
+- Profile and account information management.
+- Monthly budget preference management.
+- Password change and logout functionality.
+
+---
+
+## 🛠️ Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React.js 18, React Router |
+| Styling | Tailwind CSS, CSS |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JSON Web Tokens (JWT), HTTP-only cookies |
+| Password Security | bcryptjs |
+| API Communication | Axios |
+| Data Visualisation | Recharts |
+| Icons | Lucide React |
+| File Uploads | Multer |
+| Development Tools | Nodemon, Concurrently |
+| Deployment | Vercel, Render, MongoDB Atlas |
+
+---
+
+## 🏗️ System Architecture
+
+Xenova follows a client-server architecture.
 
 ```text
-xenova/
-├── package.json           # root scripts + backend dependencies
-├── server/                # Express API (models, controllers, routes, tests)
-├── client/
-│   ├── public/
-│   │   ├── brand/         # the official logo (master copy + resized copies)
-│   │   ├── art/<scene>/   # layered WebP landscapes: day/night sky, clouds, land, mist, front, rays, thumb
-│   │   └── audio/         # ambience loops, music beds and interaction sounds (MP3)
-│   └── src/
-│       ├── scenes/        # LivingScene (layered parallax backgrounds) + canvas particles
-│       ├── characters/    # Haru, Ren, Yuki, Aiko: outfit designs, SVG rig, animator
-│       ├── worlds/        # WorldStage (click-to-walk), GardenWorld, MountainWorld
-│       ├── focus/         # the seven Focus environments and their effects
-│       ├── study/         # audio engine, StudyRoom (sound + atmosphere preferences)
-│       ├── components/ pages/ context/ hooks/ utils/ services/
-└── tools/
-    ├── art/               # procedural landscape, interior and sprite painters
-    ├── audio/             # ambience / music / sound-effect generator
-    └── testing/           # API integration tests, browser end-to-end tests, test fixture
+                 STUDENT
+                    |
+                    v
+           React Frontend
+          (React.js / Axios)
+                    |
+                    v
+             REST API Layer
+                (Express)
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       Auth API  Finance API  Productivity API
+          |         |         |
+          +---------+---------+
+                    |
+                    v
+               Mongoose
+                    |
+                    v
+                MongoDB
 ```
 
-## Design system
+### Application Flow
 
-Two intentional themes, switched in Settings → Appearance (Light, Dark or System), or with the moon/sun button:
+1. The student accesses the React frontend.
+2. Authentication establishes a secure user session.
+3. The frontend communicates with the backend through REST API requests.
+4. Express processes requests through routes, middleware, and controllers.
+5. Mongoose handles database operations.
+6. MongoDB stores user-specific information.
+7. The backend returns the required data to the frontend.
+8. React updates the interface with the latest information.
 
-- **Light – "morning meadow":** warm ivory surfaces, moss-green brand (`rgb(47 125 84)`), daylight landscapes.
-- **Dark – "moonlit":** deep forest-night surfaces, soft jade brand (`rgb(117 199 150)`), night versions of every landscape (moon, stars, fireflies, lit windows).
+---
 
-Tokens live in `client/src/index.css` as CSS variables (`--canvas`, `--surface`, `--glass`, `--ink`, `--mute`, `--brand`, ...) and are exposed to Tailwind in `client/tailwind.config.js`. Shared classes: `.glass`, `.btn-*`, `.input`, `.label`, `.badge`, `.glass-chip`, `.float-btn`.
+## 📂 Project Structure
 
-**Living backgrounds.** Every page sits on a layered landscape (`AmbientBackground` → `LivingScene`): login/register – mountain valley; Dashboard – meadow; Finance – calm lake; Calendar – grove; Growth – valley; everything else – pine forest. A small WebGL compositor (`scenes/livingGL.js`) animates each painted scene using per-scene motion maps exported by the art pipeline: trees and grass sway, clouds drift, water ripples and glints, mist and light breathe, and in the cabin and other interiors the outdoor view behind the window moves. Particles (pollen, fireflies, petals, rain, snow) float on a canvas. If WebGL is unavailable the same painted layers are shown with CSS motion. Motion stops when the user turns **Motion** off (Focus toolbar or Settings → *Scene motion*), when the OS asks for reduced motion (unless the user allows it in Settings), while the scene is scrolled out of view and while the tab is hidden.
+```text
+Xenova/
+│
+├── client/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── context/
+│   │   ├── services/
+│   │   └── utils/
+│   ├── package.json
+│   └── tailwind.config.js
+│
+├── server/
+│   ├── config/
+│   │   └── db.js
+│   │
+│   ├── controllers/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   ├── uploads/
+│   ├── server.js
+│   └── .env
+│
+├── package.json
+├── package-lock.json
+└── README.md
+```
 
-### Brand assets
+### Directory Responsibilities
 
-Everything is in `client/public/brand/`. The official logo is never redrawn; the resized files are copies of it.
-
-| File | Use |
+| Directory | Purpose |
 |---|---|
-| `xenova-logo-original.png` | The supplied logo, byte-for-byte (SHA-256 `37069ef1…9767`). Master copy: do not edit. |
-| `xenova-logo-trimmed.png`, `-360.png`, `-200.png` | The same logo with the empty transparent border trimmed, at three sizes |
-| `xenova-emblem-192.png`, `-96.png` | A crop of the logo's emblem (no wordmark) for the collapsed sidebar and small icons |
+| `client/src/components` | Reusable UI components |
+| `client/src/pages` | Application pages and screens |
+| `client/src/context` | Shared application state |
+| `client/src/services` | API communication |
+| `client/src/utils` | Shared utilities and constants |
+| `server/config` | Database configuration |
+| `server/controllers` | Application business logic |
+| `server/middleware` | Authentication and error handling |
+| `server/models` | MongoDB data models |
+| `server/routes` | REST API endpoint definitions |
+| `server/uploads` | Uploaded certificate files |
 
-`client/public/` also contains `favicon.ico`, `favicon-16/32/48.png`, `apple-touch-icon.png`, `logo192.png` and `logo512.png`, made from the emblem crop on a white tile. In dark mode the logo sits on a soft ivory plate so its dark wordmark stays legible; the logo itself is not recoloured.
+---
 
-## 1. Prerequisites
+## 🚀 Getting Started
 
-- **Node.js** v18 or later ([nodejs.org](https://nodejs.org))
-- **MongoDB** — either:
-  - a local MongoDB instance (`mongod` running on `127.0.0.1:27017`), or
-  - a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster and its connection string
+Follow these instructions to run Xenova locally.
 
-## 2. Get the project onto your machine
+### 1. Prerequisites
 
-Copy/clone the `xenova/` folder to your computer, then open a terminal inside it.
+Install the following:
 
-## 3. Install dependencies
+- [Node.js](https://nodejs.org/) (v18 or later)
+- npm (included with Node.js)
+- [MongoDB Atlas](https://www.mongodb.com/atlas) or a local MongoDB installation
+- Git
 
-Install the backend dependencies (from the project root) and the frontend dependencies (inside `client/`):
+### 2. Clone the Repository
 
 ```bash
-# from the xenova/ root
-npm install
+git clone https://github.com/Debangana-Dutta/Xenova.git
 
-# frontend dependencies
+cd Xenova
+```
+
+### 3. Install Dependencies
+
+Install the backend dependencies:
+
+```bash
+npm install
+```
+
+Install the frontend dependencies:
+
+```bash
 cd client
 npm install
 cd ..
 ```
 
-Or, in one step: `npm run install-all`. `npm ci` (in the root and in `client/`) installs the exact versions in the lockfiles, which include the latest in-range security fixes.
-
-## 4. Configure environment variables
-
-Copy the example env file and fill in your own values:
+Alternatively, use the root installation script:
 
 ```bash
-cp server/.env.example server/.env
+npm run install-all
 ```
 
-Edit `server/.env`:
+### 4. Configure Environment Variables
+
+Create a `.env` file inside the `server` directory.
+
+```text
+server/.env
+```
+
+Add the following configuration:
 
 ```env
 PORT=5001
-MONGO_URI=mongodb://127.0.0.1:27017/xenova     # or your Atlas connection string
-JWT_SECRET=replace_this_with_a_long_random_string
+
+MONGO_URI=your_mongodb_connection_string
+
+JWT_SECRET=your_secure_random_secret
+
 CLIENT_URL=http://localhost:3000
+
 NODE_ENV=development
 ```
 
-Never commit `server/.env` — it's already excluded via `.gitignore`.
+**Environment Variable Description**
 
-## 5. Run the app
+| Variable | Description |
+|---|---|
+| `PORT` | Backend server port |
+| `MONGO_URI` | MongoDB connection string |
+| `JWT_SECRET` | Secret used for JWT signing and verification |
+| `CLIENT_URL` | Frontend origin allowed by CORS |
+| `NODE_ENV` | Application environment |
+
+**MongoDB Atlas Setup**
+
+1. Create a MongoDB Atlas account.
+2. Create a cluster.
+3. Create a database user.
+4. Configure the network access allowlist.
+5. Copy your MongoDB connection string.
+6. Replace the placeholder in `MONGO_URI`.
+7. Save your `.env` file.
+
+Example connection string:
+
+```text
+mongodb+srv://username:password@cluster.mongodb.net/xenova
+```
+
+Replace the placeholders with your actual database credentials.
+
+**Important:** Never commit your `.env` file, database credentials, or JWT secret to GitHub.
+
+### 5. Run the Application
+
+**Option A: Start Both Servers Together**
 
 From the project root:
 
@@ -110,112 +296,196 @@ From the project root:
 npm run dev
 ```
 
-This starts the Express API and the React dev server together (via `concurrently`).
+**Option B: Start Backend and Frontend Separately**
 
-- **Frontend:** http://localhost:3000
-- **Backend API:** http://localhost:5001/api
-
-You can also run each side independently:
+Terminal 1 – Backend:
 
 ```bash
-npm run server   # Express API only, with nodemon
-npm run client   # React dev server only
+npm run server
 ```
 
-## 6. Create an account
+Terminal 2 – Frontend:
 
-Open http://localhost:3000, click **Create one**, and register. You'll be redirected straight to your dashboard.
+```bash
+cd client
+npm start
+```
 
-## How authentication works
+### 6. Access the Application
 
-- On register/login, the server signs a JWT and sets it as an **httpOnly cookie** (`token`) — it's never exposed to client-side JavaScript or stored in `localStorage`.
-- Axios is configured with `withCredentials: true` so the cookie is sent automatically with every request.
-- Protected API routes run through `authMiddleware.js`, which verifies the cookie and attaches the authenticated user to `req.user`.
-- Logging out clears the cookie server-side.
+| Service | Local URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| Backend | http://localhost:5001 |
+| API Health Check | http://localhost:5001/api/health |
 
-## Where certificates are stored
+Register a new account to start using Xenova.
 
-Uploaded certificates (for Activities) are saved to `server/uploads/` on disk and served statically at `http://localhost:5001/uploads/<filename>`. Only PDF, PNG, JPG, and WEBP files up to 5MB are accepted. This folder is git-ignored except for a `.gitkeep` placeholder.
+---
 
-## API overview
+## 🔌 API Overview
 
-| Area | Endpoint | Description |
+The backend exposes RESTful API endpoints organised into three main modules.
+
+### Authentication – `/api/auth`
+
+| Method | Endpoint | Description |
 |---|---|---|
-| Auth | `POST /api/auth/register` | Create an account |
-| Auth | `POST /api/auth/login` | Log in |
-| Auth | `GET /api/auth/me` | Get the current user (401 when signed out) |
-| Auth | `GET /api/auth/session` | Who is signed in: `{ user }` or `{ user: null }` (used on page load) |
-| Auth | `PUT /api/auth/me/password` | Change password (needs the current one) |
-| Auth | `PUT /api/auth/me` | Update name / monthly budget |
-| Auth | `POST /api/auth/logout` | Clear the auth cookie |
-| Finance | `GET/POST /api/finance/transactions` | List / create transactions |
-| Finance | `PUT/DELETE /api/finance/transactions/:id` | Update / delete a transaction |
-| Finance | `GET /api/finance/summary` | Income, expenses, budget usage, trends |
-| Productivity | `GET/POST /api/productivity/focus-sessions` | List / log Pomodoro sessions |
-| Productivity | `GET/POST /api/productivity/activities` | List / create activities (multipart for uploads) |
-| Productivity | `PUT/DELETE /api/productivity/activities/:id` | Update / delete an activity |
-| Productivity | `GET /api/productivity/summary` | Streak, today's focus minutes, upcoming activities |
-| Productivity | `GET/POST /api/productivity/subjects`, `PUT/DELETE /api/productivity/subjects/:id` | Subjects and their topics |
-| Productivity | `GET/POST /api/productivity/blocks`, `PUT/DELETE /api/productivity/blocks/:id` | Calendar study blocks |
-| Productivity | `GET/PUT /api/productivity/preferences` | Theme, focus scene, sound and motion settings (PUT merges) |
-| Productivity | `POST /api/productivity/timer` | Server clock for focus sessions (start/pause/finish) |
-| Productivity | `GET/PUT /api/productivity/growth`, `POST /api/productivity/growth/discover` | Growth World progress, companion, discoveries |
-| Productivity | `GET /api/productivity/heatmap` | Study heatmap |
+| POST | `/register` | Register a new user |
+| POST | `/login` | Authenticate a user |
+| GET | `/me` | Retrieve current user details |
+| PUT | `/me` | Update profile information |
+| PUT | `/me/password` | Change account password |
+| POST | `/logout` | End the authenticated session |
 
-All finance and productivity routes are protected and scoped strictly to the authenticated user.
+### Finance – `/api/finance`
 
-## Troubleshooting
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/summary` | Retrieve financial summary |
+| GET | `/transactions` | Retrieve transactions |
+| POST | `/transactions` | Create a transaction |
+| PUT | `/transactions/:id` | Update a transaction |
+| DELETE | `/transactions/:id` | Delete a transaction |
 
-- **"MongoDB connection error"** — make sure `mongod` is running locally, or that your Atlas connection string in `server/.env` is correct and your IP is allow-listed on Atlas.
-- **CORS or cookie issues** — confirm `CLIENT_URL` in `server/.env` matches the URL you're opening the app from (`http://localhost:3000` by default).
-- **Certificate upload rejected** — only PDF, PNG, JPG, and WEBP under 5MB are accepted (the API answers 400 for a wrong type, 413 for a file that is too large).
-- **MongoDB Atlas** — use the `mongodb+srv://…` string from Atlas → Connect → Drivers as `MONGO_URI`, add your IP under Network Access, and keep the database name in the path (e.g. `/xenova`). The app needs no Atlas-specific code; the same Mongoose connection works for local MongoDB and Atlas.
-- **Text looks too small or crowded** — the layouts are tested at 1265×590 (a 1080p laptop at 150 % scaling) and on phones; if your browser zoom is above 100 %, the Focus page switches to its compact layout automatically.
+### Productivity – `/api/productivity`
 
-## Features
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/subjects` | Retrieve subjects |
+| POST | `/subjects` | Create a subject |
+| PUT | `/subjects/:id` | Update a subject |
+| DELETE | `/subjects/:id` | Delete a subject |
+| GET | `/blocks` | Retrieve study blocks |
+| POST | `/blocks` | Create a study block |
+| PUT | `/blocks/:id` | Update a study block |
+| DELETE | `/blocks/:id` | Delete a study block |
+| GET | `/preferences` | Retrieve preferences |
+| PUT | `/preferences` | Update preferences |
+| GET | `/growth` | Retrieve growth information |
+| PUT | `/growth` | Update selected character |
+| POST | `/growth/discover` | Record a growth discovery |
+| POST | `/timer` | Record timer events |
+| GET | `/heatmap` | Retrieve productivity heatmap data |
+| GET | `/summary` | Retrieve productivity summary |
+| GET | `/focus-sessions` | Retrieve focus sessions |
+| POST | `/focus-sessions` | Create a focus session |
+| GET | `/activities` | Retrieve activities |
+| POST | `/activities` | Create an activity |
+| PUT | `/activities/:id` | Update an activity |
+| DELETE | `/activities/:id` | Delete an activity |
 
-- **Finance:** transactions, monthly budget, charts. **Calendar:** study blocks. **Subjects, Activities, Settings** as before.
-- **Subjects** (`/subjects`): subjects with priority, target hours and exam date; topics with Not started → In progress → Completed; log study time; delete with confirmation.
-- **Focus** (`/focus`): seven full-screen environments – Cozy Study Room, Japanese Garden, Forest Cabin, Mountain Retreat, Rainy Window, Starry Night, Ocean Sanctuary – each with its own interaction (lamp, petals, fireplace, snowfall, rain on glass plus optional distant thunder, moon glow, sun glints) and curtains where there is a window. Pomodoro modes, browser fullscreen with an exit button, Hide controls, and controls that dim when idle.
-- **Sound:** off by default; nothing plays until the user presses Play. Per-environment ambience, optional music bed, mute, volume, fades and crossfades (one track per channel, never stacked). Preferences are saved to the account.
-- **My Growth World** (`/growth`): Bloom Garden and Mountain Journey. The chosen companion (Haru, Ren, Yuki or Aiko) only moves when the user clicks or taps (or uses the arrow keys), walks with a full walk cycle, turns, and stops at the destination. Places unlock from **verified** focus sessions only; study achievements and exploration records are stored separately and cannot be claimed twice.
+All Finance and Productivity routes require authentication.
 
-## Tests
+---
 
-Start MongoDB, the API (`npm run server` or `node server/server.js`) and the client (`npm start --prefix client`) with `server/.env` pointing at a database whose name contains `test` (for example `mongodb://127.0.0.1:27017/xenova_test_isolated`). The test tools refuse any other database.
+## 🔐 Security
 
-```bash
-# server unit tests (no database needed)
-cd server && node --test test/*.test.js && cd ..
+Xenova implements several security mechanisms:
 
-# API tests against the running API (they register throwaway users)
-export API=http://localhost:5001/api MONGO_URI=mongodb://127.0.0.1:27017/xenova_test_isolated
-node --test tools/testing/api.integration.test.js      # auth, finance, calendar, preferences, focus, growth
-node --test tools/testing/api.extended.test.js         # session, subjects/topics/study logging, activities + uploads,
-                                                       # two-user data isolation, password change, partial preference saves
+- JWT-based user authentication.
+- HTTP-only authentication cookies.
+- Password hashing using bcryptjs.
+- Protected backend routes.
+- User-specific data access.
+- CORS configuration with credential support.
+- File-type validation for certificate uploads.
+- File-size restrictions for uploaded documents.
+- Centralised error-handling middleware.
 
-# browser tests (Python 3 + Playwright + Chrome; API on 5001, client on 3000)
-MONGO_URI=$MONGO_URI node tools/testing/seed-explorer.js   # test account with 15 verified study days
-python3 tools/testing/e2e_browser.py          # 49 checks: auth, focus timer/fullscreen/sound, calendar, finance, settings
-python3 tools/testing/e2e_full.py             # 46 checks at 1265x590 (a 1080p laptop at 150 %): every route in both themes,
-                                              # navigation, subjects, activities, focus layout/scenes/modes/sound, mountain, leaks
-python3 tools/testing/e2e_growth_movement.py  # 26 checks: walking in every direction, facing, obstacles, re-clicks, avatar switching
-python3 tools/testing/contrast_audit.py 1265 590 light / /login /dashboard /subjects /focus:study   # WCAG contrast from real pixels
-python3 tools/testing/e2e_polish.py           # 47 checks: heatmap contrast, Focus toolbar, moving backgrounds in all 7 scenes,
-                                              # sound/haptic gating, greetings, sitting on the bench, blinking
-```
+### Certificate Uploads
 
-## Regenerating art and audio (optional)
+The application supports certificate and document uploads through Multer.
 
-The shipped WebP and MP3 files are complete; regeneration is only needed to change them.
+Supported formats:
 
-```bash
-pip install numpy opencv-python-headless cairocffi scipy pillow
-gcc -O3 -shared -fPIC -o /tmp/xenova_libterrain.so tools/art/terrain.c   # terrain renderer
-python3 tools/art/build_all.py client/public/art /tmp/art-preview          # landscapes
-python3 tools/art/scene_interiors.py client/public/art /tmp/art-preview    # study, cabin, rainy window
-python3 tools/art/manifest.py client/public/art client/src/scenes/art-manifest.json
-python3 tools/audio/gen_audio.py client/public/audio                       # needs ffmpeg
-```
+- PDF
+- PNG
+- JPG / JPEG
+- WEBP
 
-Always re-run `manifest.py` after changing art: the client only loads layers listed in the manifest.
+Maximum file size: **5 MB**.
+
+Uploaded files are stored in the backend's `server/uploads/` directory.
+
+For production deployment, persistent storage should be configured if uploaded files need to survive server restarts or instance replacement.
+
+---
+
+## ☁️ Deployment
+
+Xenova uses the following deployment architecture:
+
+| Component | Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend | Render |
+| Database | MongoDB Atlas |
+
+### Frontend Deployment
+
+The React application can be deployed through Vercel by connecting the GitHub repository and configuring the frontend build settings.
+
+### Backend Deployment
+
+The Express backend can be deployed through Render using the root project configuration.
+
+Configure the required environment variables in the deployment dashboard.
+
+### Database Deployment
+
+MongoDB Atlas provides the hosted database connection used by the backend.
+
+Ensure that network access and database credentials are correctly configured.
+
+---
+
+## 🎯 Project Objectives
+
+Xenova aims to:
+
+1. Bring student finance and productivity management into one platform.
+2. Encourage consistent academic planning and study habits.
+3. Provide meaningful insights into financial and productivity patterns.
+4. Make extracurricular achievement tracking easier.
+5. Encourage motivation through interactive growth experiences.
+6. Provide a structured and accessible digital environment for student life.
+
+---
+
+## 🔮 Future Scope
+
+Potential areas for further development include:
+
+- More advanced productivity reports.
+- Additional academic planning insights.
+- Expanded growth environments and interactions.
+- Improved financial analytics.
+- Additional personalisation options.
+
+---
+
+## 👩‍💻 Author
+
+**Debangana Dutta**
+
+B.Tech (Honours) – Computer Science and Engineering
+
+XIM University, Bhubaneswar
+
+- GitHub: [Debangana-Dutta](https://github.com/Debangana-Dutta)
+- LinkedIn: [Debangana Dutta](https://www.linkedin.com/in/debangana-dutta/)
+
+---
+
+## 📄 License
+
+No license has currently been specified for this repository. All rights are reserved by the copyright holder unless a license is added.
+
+---
+
+<p align="center">
+  <strong>🌿 Xenova – Your Goals. Your Growth. Your Journey.</strong>
+  <br/>
+  Built to make student life more organised, productive, and financially aware.
+</p>
