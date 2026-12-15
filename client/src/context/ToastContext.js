@@ -1,58 +1,83 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, XCircle, Info, X } from 'lucide-react';
+import { feedback } from '../study/feedback';
 
 const ToastContext = createContext(null);
 
-let idCounter = 0;
+const DURATION = 4000;
+const EXIT_MS = 200;
 
-const ICONS = {
-  success: <CheckCircle2 size={18} className="text-sage-500" />,
-  error: <XCircle size={18} className="text-red-500" />,
-  info: <Info size={18} className="text-amber-500" />,
+const STYLES = {
+  success: { icon: CheckCircle2, tone: 'text-ok', bar: 'bg-ok' },
+  error: { icon: XCircle, tone: 'text-bad', bar: 'bg-bad' },
+  info: { icon: Info, tone: 'text-aqua', bar: 'bg-aqua' },
 };
 
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
+  const idRef = useRef(0);
 
   const remove = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    // Play the exit animation first, then drop the toast.
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), EXIT_MS);
   }, []);
 
   const push = useCallback(
     (message, type = 'success') => {
-      const id = ++idCounter;
-      setToasts((prev) => [...prev, { id, message, type }]);
-      setTimeout(() => remove(id), 4000);
+      const id = ++idRef.current;
+      setToasts((prev) => [...prev.slice(-3), { id, message, type, leaving: false }]);
+      setTimeout(() => remove(id), DURATION);
     },
     [remove]
   );
 
-  const toast = {
-    success: (msg) => push(msg, 'success'),
-    error: (msg) => push(msg, 'error'),
-    info: (msg) => push(msg, 'info'),
-  };
+  // Stable identity: pages list `toast` in hook dependency arrays, so a new
+  // object on every render would re-trigger their data fetching.
+  const toast = useMemo(
+    () => ({
+      success: (msg) => { feedback('confirm'); push(msg, 'success'); },
+      error: (msg) => push(msg, 'error'),
+      info: (msg) => push(msg, 'info'),
+    }),
+    [push]
+  );
 
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[100] flex w-80 flex-col gap-2">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className="animate-slide-in card flex items-start gap-2.5 border p-3 shadow-lg"
-          >
-            {ICONS[t.type]}
-            <p className="flex-1 text-sm text-zinc-700 dark:text-zinc-200">{t.message}</p>
-            <button
-              onClick={() => remove(t.id)}
-              className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-              aria-label="Dismiss notification"
+      <div
+        className="pointer-events-none fixed inset-x-4 bottom-4 z-[100] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96"
+        role="status"
+        aria-live="polite"
+      >
+        {toasts.map((t) => {
+          const { icon: Icon, tone, bar } = STYLES[t.type];
+          return (
+            <div
+              key={t.id}
+              className={`glass glass-strong pointer-events-auto relative w-full overflow-hidden ${
+                t.leaving ? 'animate-slide-out' : 'animate-slide-in'
+              }`}
             >
-              <X size={14} />
-            </button>
-          </div>
-        ))}
+              <div className="flex items-start gap-3 p-4">
+                <Icon size={19} className={`mt-px shrink-0 ${tone}`} />
+                <p className="flex-1 text-sm font-medium leading-snug text-ink">{t.message}</p>
+                <button
+                  onClick={() => remove(t.id)}
+                  className="-mr-1 -mt-1 rounded-md p-1 text-mute transition hover:text-ink"
+                  aria-label="Dismiss notification"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+              <span
+                className={`absolute bottom-0 left-0 h-0.5 w-full origin-left opacity-70 ${bar}`}
+                style={{ animation: `shrink ${DURATION}ms linear forwards` }}
+              />
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

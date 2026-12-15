@@ -11,6 +11,12 @@ import Dashboard from './pages/Dashboard';
 import Finance from './pages/Finance';
 import FocusTimer from './pages/FocusTimer';
 import Activities from './pages/Activities';
+import Subjects from './pages/Subjects';
+import Calendar from './pages/Calendar';
+import TimerProvider from './study/Timer';
+import StudyRoom from './study/StudyRoom';
+import Growth from './pages/Growth';
+import Landing from './pages/Landing';
 import SettingsPage from './pages/Settings';
 
 function App() {
@@ -20,16 +26,19 @@ function App() {
     <ThemeProvider>
       <AuthProvider>
         <ToastProvider>
-          <BrowserRouter>
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <Routes>
+              <Route path="/" element={<Landing />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
 
-              <Route element={<PrivateLayout />}>
-                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route element={<TimerProvider><StudyRoom><PrivateLayout /></StudyRoom></TimerProvider>}>
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/finance" element={<Finance />} />
                 <Route path="/focus" element={<FocusTimer />} />
+                <Route path="/subjects" element={<Subjects />} />
+                <Route path="/calendar" element={<Calendar />} />
+                <Route path="/growth" element={<Growth />} />
                 <Route path="/activities" element={<Activities />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>

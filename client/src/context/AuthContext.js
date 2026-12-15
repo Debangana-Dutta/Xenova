@@ -9,8 +9,8 @@ export const AuthProvider = ({ children }) => {
 
   const loadUser = useCallback(async () => {
     try {
-      const { data } = await authApi.getMe();
-      setUser(data.user);
+      const { data } = await authApi.session();
+      setUser(data.user || null);
     } catch (error) {
       setUser(null);
     } finally {

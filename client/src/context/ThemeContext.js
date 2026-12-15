@@ -23,10 +23,10 @@ const ThemeContext = createContext(null);
 const readStoredPreference = () => {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    return VALID_PREFERENCES.includes(stored) ? stored : 'system';
+    return VALID_PREFERENCES.includes(stored) ? stored : 'dark';
   } catch {
-    // localStorage throws in some private-browsing modes. Fall back to system.
-    return 'system';
+    // localStorage throws in some private-browsing modes. Fall back to dark.
+    return 'dark';
   }
 };
 
