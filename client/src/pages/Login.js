@@ -1,31 +1,45 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles, Mail, Lock, Loader2 } from 'lucide-react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Mail, Lock, Loader2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import AuthShell from '../components/AuthShell';
+import AuthField from '../components/AuthField';
+
+const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+
+const validate = (form) => {
+  const errors = {};
+  if (!form.email.trim()) errors.email = 'Enter your email address';
+  else if (!EMAIL_PATTERN.test(form.email.trim())) errors.email = 'Enter a valid email address';
+  if (!form.password) errors.password = 'Enter your password';
+  return errors;
+};
 
 const Login = () => {
   const { login, user } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
+  const [touched, setTouched] = useState({});
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const errors = validate(form);
+  const showError = (field) => (touched[field] ? errors[field] : undefined);
+
   if (user) {
-    navigate('/dashboard', { replace: true });
+    return <Navigate to="/dashboard" replace />;
   }
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
+  const handleBlur = (e) => setTouched((prev) => ({ ...prev, [e.target.name]: true }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-
-    if (!form.email || !form.password) {
-      setError('Please enter your email and password');
-      return;
-    }
+    setTouched({ email: true, password: true });
+    if (Object.keys(errors).length) return;
 
     setSubmitting(true);
     try {
@@ -39,77 +53,64 @@ const Login = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 dark:bg-zinc-950">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex flex-col items-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-sage-600 text-white">
-            <Sparkles size={22} />
-          </div>
-          <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-            Welcome back to Xenova
-          </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Log in to keep track of your money and momentum
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="card space-y-4 p-6">
-          {error && (
-            <div className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-500">{error}</div>
-          )}
-
-          <div>
-            <label className="label" htmlFor="email">
-              Email
-            </label>
-            <div className="relative">
-              <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@university.edu"
-                className="input pl-9"
-                value={form.email}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="label" htmlFor="password">
-              Password
-            </label>
-            <div className="relative">
-              <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                className="input pl-9"
-                value={form.password}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-
-          <button type="submit" className="btn-primary w-full" disabled={submitting}>
-            {submitting && <Loader2 size={16} className="animate-spin" />}
-            {submitting ? 'Logging in…' : 'Log in'}
-          </button>
-        </form>
-
-        <p className="mt-5 text-center text-sm text-zinc-500 dark:text-zinc-400">
+    <AuthShell
+      title="Welcome back."
+      subtitle={<><strong className="block">Your goals. Your growth. Your journey.</strong>Your space to plan smarter, stay focused and make every day count.</>}
+      footer={
+        <>
           Don't have an account?{' '}
-          <Link to="/register" className="font-medium text-sage-600 hover:underline dark:text-sage-400">
+          <Link to="/register" className="font-semibold text-accent hover:underline">
             Create one
           </Link>
-        </p>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-bad/25 bg-bad/10 px-3.5 py-3 text-sm text-bad"
+          >
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            {error}
+          </div>
+        )}
+
+        <AuthField
+          id="email"
+          name="email"
+          type="email"
+          label="Email"
+          icon={Mail}
+          autoComplete="email"
+          placeholder="you@university.edu"
+          value={form.email}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={showError('email')}
+          valid={touched.email && !errors.email}
+        />
+
+        <AuthField
+          id="password"
+          name="password"
+          type="password"
+          label="Password"
+          icon={Lock}
+          autoComplete="current-password"
+          placeholder="Your password"
+          value={form.password}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={showError('password')}
+        />
+
+        <button type="submit" className="btn-primary w-full py-3" disabled={submitting}>
+          {submitting && <Loader2 size={16} className="animate-spin" />}
+          {submitting ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+    </AuthShell>
   );
 };
 

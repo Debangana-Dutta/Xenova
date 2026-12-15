@@ -5,6 +5,8 @@ import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { authApi } from '../services/api';
 import { CURRENCY_SYMBOL, formatCurrency } from '../utils/currency';
+import AtmosphereSettings from '../components/AtmosphereSettings';
+import { FieldError, PageHeader } from '../components/ui';
 
 // The sidebar previously rendered a Settings button with no onClick handler.
 // This page gives it somewhere to go, and — more importantly — is the only
@@ -12,23 +14,14 @@ import { CURRENCY_SYMBOL, formatCurrency } from '../utils/currency';
 // feature on the Finance page depends on.
 
 const SectionCard = ({ title, description, children }) => (
-  <section className="card p-5">
-    <div className="mb-4">
-      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">{title}</h2>
-      {description && (
-        <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{description}</p>
-      )}
+  <section className="glass p-6">
+    <div className="mb-5">
+      <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+      {description && <p className="mt-0.5 text-xs text-mute">{description}</p>}
     </div>
     {children}
   </section>
 );
-
-const FieldError = ({ message }) =>
-  message ? (
-    <p className="mt-1.5 text-xs text-red-500" role="alert">
-      {message}
-    </p>
-  ) : null;
 
 const THEME_OPTIONS = [
   { value: 'light', label: 'Light', icon: Sun },
@@ -145,14 +138,8 @@ const SettingsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Settings
-        </h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Manage your profile, budget and how Xenova looks.
-        </p>
-      </div>
+      <PageHeader title="Settings" description="Manage your profile, budget and how Xenova looks." />
+      <AtmosphereSettings />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -163,10 +150,10 @@ const SettingsPage = () => {
           >
             <form onSubmit={handleProfileSubmit} className="space-y-4" noValidate>
               <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-sm font-semibold text-amber-600 dark:text-amber-400">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand/40 to-aqua/30 text-base font-bold text-ink ring-1 ring-line/15">
                   {user?.initials || '--'}
                 </span>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs text-mute">
                   Your initials update automatically when you change your name.
                 </p>
               </div>
@@ -194,11 +181,11 @@ const SettingsPage = () => {
                 <input
                   id="settings-email"
                   value={user?.email || ''}
-                  className="input cursor-not-allowed opacity-60"
+                  className="input"
                   disabled
                   readOnly
                 />
-                <p className="mt-1.5 text-xs text-zinc-400 dark:text-zinc-500">
+                <p className="mt-1.5 text-xs text-mute">
                   Email is used to sign in and cannot be changed here.
                 </p>
               </div>
@@ -208,7 +195,7 @@ const SettingsPage = () => {
                   Monthly budget
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-400">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-mute">
                     {CURRENCY_SYMBOL}
                   </span>
                   <input
@@ -219,13 +206,13 @@ const SettingsPage = () => {
                     step="1"
                     value={profile.monthlyBudget}
                     onChange={handleProfileChange}
-                    className="input pl-7"
+                    className="input pl-8"
                     aria-invalid={Boolean(profileErrors.monthlyBudget)}
                   />
                 </div>
                 <FieldError message={profileErrors.monthlyBudget} />
                 {!profileErrors.monthlyBudget && Number(profile.monthlyBudget) > 0 && (
-                  <p className="mt-1.5 text-xs text-zinc-400 dark:text-zinc-500">
+                  <p className="mt-1.5 text-xs text-mute">
                     Tracking against {formatCurrency(profile.monthlyBudget)} per month.
                   </p>
                 )}
@@ -307,24 +294,39 @@ const SettingsPage = () => {
         <div className="space-y-6">
           {/* Appearance */}
           <SectionCard title="Appearance" description="System follows your device setting.">
-            <div className="space-y-1.5" role="radiogroup" aria-label="Theme">
+            <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Theme">
               {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
                 const active = preference === value;
+                const swatch =
+                  value === 'light'
+                    ? 'linear-gradient(135deg,#F3F8F6,#D7ECE4)'
+                    : value === 'dark'
+                    ? 'linear-gradient(135deg,#0D1B18,#07110F)'
+                    : 'linear-gradient(135deg,#F3F8F6 50%,#0D1B18 50%)';
                 return (
                   <button
                     key={value}
                     role="radio"
                     aria-checked={active}
                     onClick={() => setTheme(value)}
-                    className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500 ${
+                    className={`group flex flex-col items-center gap-2 rounded-xl border p-2.5 text-xs font-semibold transition ${
                       active
-                        ? 'border-sage-600/30 bg-sage-600/10 text-sage-700 dark:text-sage-400'
-                        : 'border-transparent text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800/70'
+                        ? 'border-brand/50 bg-brand/10 text-ink shadow-[0_0_0_3px_rgb(var(--brand)/0.12)]'
+                        : 'border-line/10 bg-line/5 text-mute hover:border-line/20 hover:text-ink'
                     }`}
                   >
-                    <Icon size={16} />
+                    <span
+                      className="relative flex h-12 w-full items-center justify-center rounded-lg border border-line/15"
+                      style={{ background: swatch }}
+                    >
+                      <Icon size={16} className={value === 'light' ? 'text-emerald-800' : value === 'dark' ? 'text-emerald-300' : 'text-emerald-500'} />
+                      {active && (
+                        <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-[#03150f]">
+                          <Check size={12} strokeWidth={3} />
+                        </span>
+                      )}
+                    </span>
                     {label}
-                    {active && <Check size={15} className="ml-auto" />}
                   </button>
                 );
               })}
@@ -333,18 +335,11 @@ const SettingsPage = () => {
 
           {/* Currency */}
           <SectionCard title="Currency">
-            <div className="flex items-center justify-between rounded-lg bg-zinc-50 px-3 py-2.5 dark:bg-zinc-800/50">
-              <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                Indian Rupee
-              </span>
-              <span className="badge bg-sage-600/10 text-sage-700 dark:text-sage-400">
-                {CURRENCY_SYMBOL} INR
-              </span>
+            <div className="flex items-center justify-between rounded-xl border border-line/10 bg-line/5 px-4 py-3">
+              <span className="text-sm font-semibold text-ink">Indian Rupee</span>
+              <span className="badge border border-brand/30 bg-brand/10 text-accent">{CURRENCY_SYMBOL} INR</span>
             </div>
-            <p className="mt-2 text-xs text-zinc-400 dark:text-zinc-500">
-              All amounts are stored as plain numbers, so adding more currencies later only
-              means extending the formatter.
-            </p>
+            <p className="mt-2.5 text-xs text-mute">Every amount in Xenova is shown in rupees.</p>
           </SectionCard>
 
           {/* Session */}

@@ -1,39 +1,86 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles, Mail, Lock, User, Loader2 } from 'lucide-react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Mail, Lock, User, Loader2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import AuthShell from '../components/AuthShell';
+import AuthField from '../components/AuthField';
+
+const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+
+const validate = (form) => {
+  const errors = {};
+  if (!form.name.trim()) errors.name = 'Enter your full name';
+  if (!form.email.trim()) errors.email = 'Enter your email address';
+  else if (!EMAIL_PATTERN.test(form.email.trim())) errors.email = 'Enter a valid email address';
+  if (!form.password) errors.password = 'Create a password';
+  else if (form.password.length < 6) errors.password = 'Password must be at least 6 characters';
+  if (!form.confirmPassword) errors.confirmPassword = 'Re-enter your password';
+  else if (form.password !== form.confirmPassword) errors.confirmPassword = 'Passwords do not match';
+  return errors;
+};
+
+// Purely visual guidance; the real rule (6+ characters) is enforced above and on the server.
+const strengthOf = (password) => {
+  let score = 0;
+  if (password.length >= 6) score += 1;
+  if (password.length >= 10) score += 1;
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
+  if (/\d/.test(password) && /[^A-Za-z0-9]/.test(password)) score += 1;
+  return score;
+};
+
+const STRENGTH = [
+  { label: 'Too short', bar: 'bg-bad' },
+  { label: 'Okay', bar: 'bg-warn' },
+  { label: 'Good', bar: 'bg-aqua' },
+  { label: 'Strong', bar: 'bg-brand' },
+  { label: 'Very strong', bar: 'bg-ok' },
+];
+
+const StrengthMeter = ({ password }) => {
+  if (!password) return null;
+  const score = strengthOf(password);
+  const { label, bar } = STRENGTH[score];
+  return (
+    <div className="mt-2" aria-live="polite">
+      <div className="flex gap-1.5">
+        {[1, 2, 3, 4].map((step) => (
+          <span
+            key={step}
+            className={`h-1 flex-1 rounded-full transition-colors duration-300 ${step <= score ? bar : 'bg-line/10'}`}
+          />
+        ))}
+      </div>
+      <p className="mt-1.5 text-xs text-mute">Password strength: {label}</p>
+    </div>
+  );
+};
 
 const Register = () => {
   const { register, user } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
+  const [touched, setTouched] = useState({});
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const errors = validate(form);
+  const showError = (field) => (touched[field] ? errors[field] : undefined);
+
   if (user) {
-    navigate('/dashboard', { replace: true });
+    return <Navigate to="/dashboard" replace />;
   }
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
+  const handleBlur = (e) => setTouched((prev) => ({ ...prev, [e.target.name]: true }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-
-    if (!form.name || !form.email || !form.password || !form.confirmPassword) {
-      setError('Please fill in all fields');
-      return;
-    }
-    if (form.password.length < 6) {
-      setError('Password must be at least 6 characters');
-      return;
-    }
-    if (form.password !== form.confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
+    setTouched({ name: true, email: true, password: true, confirmPassword: true });
+    if (Object.keys(errors).length) return;
 
     setSubmitting(true);
     try {
@@ -47,115 +94,93 @@ const Register = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-10 dark:bg-zinc-950">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex flex-col items-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-sage-600 text-white">
-            <Sparkles size={22} />
-          </div>
-          <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-            Create your Xenova account
-          </h1>
-          <p className="mt-1 text-center text-sm text-zinc-500 dark:text-zinc-400">
-            Track your budget, focus time, and activities in one place
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="card space-y-4 p-6">
-          {error && (
-            <div className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-500">{error}</div>
-          )}
-
-          <div>
-            <label className="label" htmlFor="name">
-              Full name
-            </label>
-            <div className="relative">
-              <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-              <input
-                id="name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                placeholder="Alex Rivera"
-                className="input pl-9"
-                value={form.name}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="label" htmlFor="email">
-              Email
-            </label>
-            <div className="relative">
-              <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@university.edu"
-                className="input pl-9"
-                value={form.email}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="label" htmlFor="password">
-              Password
-            </label>
-            <div className="relative">
-              <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                placeholder="At least 6 characters"
-                className="input pl-9"
-                value={form.password}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="label" htmlFor="confirmPassword">
-              Confirm password
-            </label>
-            <div className="relative">
-              <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                placeholder="Re-enter your password"
-                className="input pl-9"
-                value={form.confirmPassword}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-
-          <button type="submit" className="btn-primary w-full" disabled={submitting}>
-            {submitting && <Loader2 size={16} className="animate-spin" />}
-            {submitting ? 'Creating account…' : 'Create account'}
-          </button>
-        </form>
-
-        <p className="mt-5 text-center text-sm text-zinc-500 dark:text-zinc-400">
+    <AuthShell
+      title="Start your journey with Xenova."
+      subtitle="Budget, focus time and activities, all in one place."
+      footer={
+        <>
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-sage-600 hover:underline dark:text-sage-400">
+          <Link to="/login" className="font-semibold text-accent hover:underline">
             Log in
           </Link>
-        </p>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-bad/25 bg-bad/10 px-3.5 py-3 text-sm text-bad"
+          >
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            {error}
+          </div>
+        )}
+
+        <AuthField
+          id="name"
+          name="name"
+          label="Full name"
+          icon={User}
+          autoComplete="name"
+          placeholder="Alex Rivera"
+          value={form.name}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={showError('name')}
+          valid={touched.name && !errors.name}
+        />
+
+        <AuthField
+          id="email"
+          name="email"
+          type="email"
+          label="Email"
+          icon={Mail}
+          autoComplete="email"
+          placeholder="you@university.edu"
+          value={form.email}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={showError('email')}
+          valid={touched.email && !errors.email}
+        />
+
+        <AuthField
+          id="password"
+          name="password"
+          type="password"
+          label="Password"
+          icon={Lock}
+          autoComplete="new-password"
+          placeholder="At least 6 characters"
+          value={form.password}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={showError('password')}
+          hint={<StrengthMeter password={form.password} />}
+        />
+
+        <AuthField
+          id="confirmPassword"
+          name="confirmPassword"
+          type="password"
+          label="Confirm password"
+          icon={Lock}
+          autoComplete="new-password"
+          placeholder="Re-enter your password"
+          value={form.confirmPassword}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={showError('confirmPassword')}
+        />
+
+        <button type="submit" className="btn-primary w-full py-3" disabled={submitting}>
+          {submitting && <Loader2 size={16} className="animate-spin" />}
+          {submitting ? 'Creating account…' : 'Create account'}
+        </button>
+      </form>
+    </AuthShell>
   );
 };
 
